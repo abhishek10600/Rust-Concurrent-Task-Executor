@@ -1,9 +1,9 @@
 use crate::task::{Task, TaskResult, TaskStatus};
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::Sender;
 use std::thread;
 use std::time::Instant;
 
-pub fn execute(task: Task, completed_tasks: Arc<Mutex<usize>>) -> thread::JoinHandle<TaskResult> {
+pub fn execute(task: Task, sender: Sender<TaskResult>) -> thread::JoinHandle<()> {
     thread::spawn(move || {
         println!(
             "Thread {:?} executing task {}: {}",
@@ -18,18 +18,15 @@ pub fn execute(task: Task, completed_tasks: Arc<Mutex<usize>>) -> thread::JoinHa
 
         let execution_time = start_time.elapsed();
 
-        {
-            let mut counter = completed_tasks.lock().unwrap();
-            *counter += 1;
-
-            println!("Task {} completed. Total completed {}", task.id(), *counter);
-        }
-
-        TaskResult::new(
+        let result = TaskResult::new(
             task.id(),
             task.name(),
             TaskStatus::Completed,
             execution_time,
-        )
+        );
+
+        if let Err(error) = sender.send(result) {
+            eprintln!("Failed to send task result: {}", error);
+        }
     })
 }
