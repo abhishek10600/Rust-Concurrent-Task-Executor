@@ -13,6 +13,8 @@ pub fn execute(task: Task) -> thread::JoinHandle<TaskResult> {
 
         let start_time = Instant::now();
 
+        thread::sleep(task.duration());
+
         println!(
             "Thread: {:?} completed. Executed task {}: {}",
             thread::current().id(),
