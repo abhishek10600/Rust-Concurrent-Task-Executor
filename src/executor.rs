@@ -1,8 +1,9 @@
 use crate::task::{Task, TaskResult, TaskStatus};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Instant;
 
-pub fn execute(task: Task) -> thread::JoinHandle<TaskResult> {
+pub fn execute(task: Task, completed_tasks: Arc<Mutex<usize>>) -> thread::JoinHandle<TaskResult> {
     thread::spawn(move || {
         println!(
             "Thread {:?} executing task {}: {}",
@@ -15,14 +16,14 @@ pub fn execute(task: Task) -> thread::JoinHandle<TaskResult> {
 
         thread::sleep(task.duration());
 
-        println!(
-            "Thread: {:?} completed. Executed task {}: {}",
-            thread::current().id(),
-            task.id(),
-            task.name()
-        );
-
         let execution_time = start_time.elapsed();
+
+        {
+            let mut counter = completed_tasks.lock().unwrap();
+            *counter += 1;
+
+            println!("Task {} completed. Total completed {}", task.id(), *counter);
+        }
 
         TaskResult::new(
             task.id(),

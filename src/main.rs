@@ -1,6 +1,8 @@
 mod executor;
 mod task;
 
+use std::sync::{Arc, Mutex};
+
 use std::time::{Duration, Instant};
 use task::Task;
 
@@ -19,10 +21,13 @@ fn main() {
 
     let start_time = Instant::now();
 
+    let completed_tasks = Arc::new(Mutex::new(0usize));
+
     let mut handles = Vec::new();
 
     for task in tasks {
-        let handle = executor::execute(task);
+        let counter = Arc::clone(&completed_tasks);
+        let handle = executor::execute(task, counter);
         handles.push(handle);
     }
 
